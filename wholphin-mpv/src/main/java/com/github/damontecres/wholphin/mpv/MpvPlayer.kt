@@ -30,6 +30,7 @@ import androidx.media3.common.Tracks
 import androidx.media3.common.VideoSize
 import androidx.media3.common.text.CueGroup
 import androidx.media3.common.util.Clock
+import androidx.media3.common.util.CopyOnWriteMultiset
 import androidx.media3.common.util.ListenerSet
 import androidx.media3.common.util.Size
 import androidx.media3.common.util.UnstableApi
@@ -49,6 +50,7 @@ import com.github.damontecres.wholphin.mpv.MPVLib.MpvEvent.MPV_EVENT_VIDEO_RECON
 import timber.log.Timber
 import java.io.File
 import java.io.FileNotFoundException
+import java.util.concurrent.CopyOnWriteArrayList
 import kotlin.concurrent.atomics.AtomicReference
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
 import kotlin.concurrent.atomics.update
@@ -103,6 +105,7 @@ class MpvPlayer(
         ) { listener, eventFlags ->
             listener.onEvents(this@MpvPlayer, Player.Events(eventFlags))
         }
+    private val analyticsListeners = CopyOnWriteArrayList<MpvAnalyticsListener>()
     private var availableCommands: Player.Commands = Player.Commands.Builder().build()
     private val trackSelector = DefaultTrackSelector(context)
 
@@ -200,6 +203,16 @@ class MpvPlayer(
     override fun removeListener(listener: Player.Listener) {
         if (DEBUG) Timber.v("removeListener")
         listeners.remove(listener)
+    }
+
+    fun addAnalyticsListener(listener: MpvAnalyticsListener) {
+        if (DEBUG) Timber.v("addAnalyticsListener")
+        analyticsListeners.add(listener)
+    }
+
+    fun removeAnalyticsListener(listener: MpvAnalyticsListener) {
+        if (DEBUG) Timber.v("removeListener")
+        analyticsListeners.remove(listener)
     }
 
     override fun setMediaItems(
@@ -627,6 +640,22 @@ class MpvPlayer(
                     it.copy(positionMs = value.seconds.inWholeMilliseconds)
                 }
             }
+
+            MPVProperty.VIDEO_BITRATE -> {
+                notifyAnalyticsListeners { onBitrateChange(value, C.TRACK_TYPE_VIDEO) }
+            }
+
+            MPVProperty.AUDIO_BITRATE -> {
+                notifyAnalyticsListeners { onBitrateChange(value, C.TRACK_TYPE_AUDIO) }
+            }
+
+            MPVProperty.SUBTITLE_BITRATE -> {
+                notifyAnalyticsListeners { onBitrateChange(value, C.TRACK_TYPE_TEXT) }
+            }
+
+            MPVProperty.DROPPED_FRAMES -> {
+                notifyAnalyticsListeners { onDroppedFrames(value) }
+            }
         }
     }
 
@@ -898,6 +927,12 @@ class MpvPlayer(
                 block.invoke(it)
             }
             listeners.flushEvents()
+        }
+    }
+
+    private fun notifyAnalyticsListeners(block: MpvAnalyticsListener.() -> Unit) {
+        mainHandler.post {
+            analyticsListeners.forEach { it.block() }
         }
     }
 
