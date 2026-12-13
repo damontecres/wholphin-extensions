@@ -23,6 +23,10 @@ object MPVProperty {
     const val TRACK_AUDIO = "current-tracks/audio/selected"
     const val SEEKABLE = "seekable"
     const val SUBTITLE_TEXT = "sub-text"
+    const val VIDEO_BITRATE = "video-bitrate"
+    const val AUDIO_BITRATE = "audio-bitrate"
+    const val SUBTITLE_BITRATE = "sub-bitrate"
+    const val DROPPED_FRAMES = "frame-drop-count"
 
     val observedProperties =
         mapOf(
@@ -42,5 +46,9 @@ object MPVProperty {
             TRACK_AUDIO to MPV_FORMAT_NONE,
             SEEKABLE to MPV_FORMAT_FLAG,
             SUBTITLE_TEXT to MPV_FORMAT_STRING,
+            VIDEO_BITRATE to MPV_FORMAT_INT64,
+            AUDIO_BITRATE to MPV_FORMAT_INT64,
+            SUBTITLE_BITRATE to MPV_FORMAT_INT64,
+            DROPPED_FRAMES to MPV_FORMAT_INT64,
         )
 }
